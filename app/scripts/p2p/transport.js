@@ -63,8 +63,7 @@
   };
   const iceServers = () => {
     if (isNoTurnMode()) return [...STUN_SERVERS];
-    // P2P diperkuat: coba direct/STUN dulu; TURN dipakai hanya setelah eskalasi gagal.
-    if (!turnEscalated) return [...STUN_SERVERS];
+    // TURN selalu tersedia agar ICE bisa fallback alami tanpa reboot peer yang mengganggu.
     return [...STUN_SERVERS, ...TURN_ONLY_SERVERS];
   };
   const normalizePeerIdentity = (value) =>
@@ -75,18 +74,15 @@
       .toLowerCase();
   const DIRECT_FAIL_LIMIT = 3;
   function escalateToTurn(reason) {
-    if (turnEscalated || isNoTurnMode() || !lastIdentity) return false;
+    if (isNoTurnMode() || !lastIdentity) return false;
     directFailCount++;
     console.warn("[transport] direct failure", directFailCount, "/", DIRECT_FAIL_LIMIT, reason || "");
     if (directFailCount < DIRECT_FAIL_LIMIT) return false;
-    turnEscalated = true;
-    console.warn("[transport] escalating to TURN after repeated direct failures", reason || "");
-    publishPeerServerStatus("connecting", { reason: "turn-escalation", escalateReason: reason || "" });
-    try {
-      if (peer && !peer.destroyed) { peer.__disposed = true; peer.destroy(); }
-      start(lastIdentity);
-    } catch (e) { console.warn("[transport] TURN escalation restart failed", e); }
-    return true;
+    if (!turnEscalated) {
+      turnEscalated = true;
+      console.warn("[transport] TURN/relay sudah tersedia di ICE config; menunggu fallback ICE tanpa reboot peer.", reason || "");
+    }
+    return false;
   }
   function publishPeerServerStatus(status, detail = {}) {
     serverStatus = status;
