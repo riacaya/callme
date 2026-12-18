@@ -28,11 +28,20 @@
       let displayName = user;
       try { const p = JSON.parse(localStorage.getItem("callme-profile-" + user) || "null"); displayName = String(p?.display_name || p?.name || user || ""); } catch (_) {}
       if (!endpoint) return { ok: false, text: aiReplyText(text) };
+      let history = [];
+      try {
+        const rows = (await window.CallMeStorage?.all?.("messages")) || [];
+        history = rows
+          .filter((r) => r && r.roomId === roomKey(AI_CHAT_ID) && r.kind === "text" && r.text)
+          .sort((a, b) => Number(a.createdAt || 0) - Number(b.createdAt || 0))
+          .slice(-20)
+          .map((r) => ({ role: r.mine ? "user" : "assistant", content: String(r.text || "").slice(0, 1000) }));
+      } catch (_) {}
       try {
         const res = await fetch(endpoint, {
           method: "POST",
           headers: { "Content-Type": "text/plain;charset=utf-8" },
-          body: JSON.stringify({ action: "ai-chat", user, token, name: displayName, message: String(text || "").slice(0, 4000) })
+          body: JSON.stringify({ action: "ai-chat", user, token, name: displayName, message: String(text || "").slice(0, 4000), history })
         });
         const data = await res.json().catch(() => null);
         const reply = data?.reply || data?.text || data?.message;
