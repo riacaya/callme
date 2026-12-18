@@ -17,7 +17,7 @@
           if (isAi) {
             button.hidden = false;
             button.disabled = true;
-            button.style.opacity = "0.45";
+            button.style.opacity = "0.35";
             button.style.pointerEvents = "none";
             button.setAttribute("aria-disabled", "true");
           } else {

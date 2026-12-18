@@ -873,7 +873,7 @@
         const aiMode = isAiChat(activeFriend?.peerId);
         document.querySelectorAll('[data-call="voice"],[data-call="video"]').forEach((btn) => {
           btn.disabled = aiMode;
-          btn.style.opacity = aiMode ? "0.45" : "";
+          btn.style.opacity = aiMode ? "0.35" : "";
           btn.style.pointerEvents = aiMode ? "none" : "";
           btn.setAttribute("aria-disabled", aiMode ? "true" : "false");
           btn.title = aiMode ? "Tidak tersedia untuk AI ChatMe" : "";
@@ -881,7 +881,7 @@
         const attachBtn = document.getElementById("attach-button");
         if (attachBtn) {
           attachBtn.disabled = aiMode;
-          attachBtn.style.opacity = aiMode ? "0.45" : "";
+          attachBtn.style.opacity = aiMode ? "0.35" : "";
           attachBtn.style.pointerEvents = aiMode ? "none" : "";
           attachBtn.setAttribute("aria-disabled", aiMode ? "true" : "false");
           attachBtn.title = aiMode ? "Tidak tersedia untuk AI ChatMe" : "";
@@ -976,15 +976,21 @@
     });
     function updateSubmit() {
       const text = Boolean(input.value.trim());
+      const aiMode = isAiChat(activeFriend?.peerId);
+      const micBlocked = aiMode && !text && !recorder;
       submit.type = text ? "submit" : "button";
+      submit.disabled = micBlocked;
+      submit.style.opacity = micBlocked ? "0.45" : "";
+      submit.style.pointerEvents = micBlocked ? "none" : "";
+      submit.setAttribute("aria-disabled", micBlocked ? "true" : "false");
       submit.setAttribute(
         "aria-label",
-        text ? "Kirim" : recorder ? "Berhenti merekam" : "Rekam audio",
+        text ? "Kirim" : (aiMode ? "Ketik pesan (teks saja)" : (recorder ? "Berhenti merekam" : "Rekam audio")),
       );
       const path = submit.querySelector("svg path");
       if (path) path.setAttribute(
         "d",
-        window.CallMeIcons?.paths?.[text ? "send" : recorder ? "stop" : "mic"] || "",
+        window.CallMeIcons?.paths?.[text ? "send" : (!aiMode && recorder ? "stop" : (!aiMode && !text ? "mic" : "send"))] || "",
       );
     }
     input.addEventListener("input", updateSubmit);
