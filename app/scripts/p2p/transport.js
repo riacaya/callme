@@ -907,17 +907,11 @@ clearPeerOpenTimer();
         settled = true;
         clearTimeout(timer);
         window.removeEventListener("callme:peer-ready", onReady);
-        window.removeEventListener("callme:peer-server-status", onStatus);
         resolve(value);
       };
       const onReady = () => { if (isPeerReady()) finish(true); };
-      const onStatus = (event) => {
-        const status = String(event?.detail?.status || "");
-        if (status === "conflict" || status === "error" || status === "stopped") finish(false);
-      };
       const timer = setTimeout(() => finish(isPeerReady()), Math.max(0, Number(timeoutMs) || 0));
       window.addEventListener("callme:peer-ready", onReady);
-      window.addEventListener("callme:peer-server-status", onStatus);
     });
   }
   function getRoute(peerId) {
