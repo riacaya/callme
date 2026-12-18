@@ -751,7 +751,7 @@
       if (callSession.logId) void updateCallLog(callSession.logId, callSession.peerId, "accepted");
       void (async () => {
         const session = callSession;
-        for (let attempt = 0; attempt < 6; attempt++) {
+        for (let attempt = 0; attempt < 20; attempt++) {
           if (callSession !== session || callEnded || session.kind !== "outgoing") return;
           if (currentCall || remoteReceived) return;
           await startOutgoingP2P(session.mode, session.peerId, session);
