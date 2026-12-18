@@ -7,6 +7,16 @@
       searchStatus = document.getElementById("friend-search-status");
     if (!list || !form || !query) return;
     const setSearchStatus = (text = "") => { if (searchStatus) searchStatus.textContent = text; };
+    const AI_CHAT_ID = "ai-chatme";
+    const AI_CHAT_CONTACT = Object.freeze({
+      peerId: AI_CHAT_ID,
+      phone: AI_CHAT_ID,
+      display_name: "AI ChatMe",
+      profile_photo: "assets/logo-192.png",
+      email: "",
+      isSystem: true,
+    });
+    const isAiChat = (peerId) => (window.CallMeApp?.normalize?.(String(peerId || "").replace(/^cm-/i, "")) || String(peerId || "").replace(/^cm-/i, "").toLowerCase()) === AI_CHAT_ID;
     const updateUserLabel = () => {
       if (label)
         label.textContent =
@@ -154,6 +164,7 @@
         const rows = (await window.CallMeStorage?.all?.("contacts")) || [];
         for (const row of rows) {
           if (window.CallMeApp?.current?.() !== "friends") break;
+          if (isAiChat(row.peerId)) { presenceSnapshot.set(normalizePeer(row.peerId), "Online • AI"); continue; }
           await pingFriend(row);
         }
       } finally {
@@ -167,7 +178,8 @@
       const deleted = new Set((await window.CallMeStorage?.all?.("settings") || [])
         .filter((row) => String(row.key || "").startsWith("deleted-contact:"))
         .map((row) => normalizePeer(String(row.key).slice("deleted-contact:".length))));
-      let rows = contacts.filter((row) => !deleted.has(normalizePeer(row.peerId)));
+      const ensureAiContact = (arr) => (arr.some((row) => isAiChat(row.peerId)) ? arr : [{ ...AI_CHAT_CONTACT }, ...arr]);
+      let rows = ensureAiContact(contacts.filter((row) => !deleted.has(normalizePeer(row.peerId))));
       if (!cacheOnly) {
         // Render dari cache lebih dulu supaya daftar tampil seketika.
         await load(filter, true, true);
@@ -212,7 +224,7 @@
               } catch (err) { console.warn("Profil teman gagal disinkronkan", row.peerId, err); return row; }
             }));
           }
-          rows = fresh;
+          rows = ensureAiContact(fresh);
         }
       }
       if (!nested && sequence !== loadSequence) return;
@@ -245,7 +257,7 @@
             };
             const st = document.createElement("small");
             st.className = "friend-status";
-            st.textContent = presenceSnapshot.get(normalizePeer(r.peerId)) || "Offline";
+            st.textContent = isAiChat(r.peerId) ? "Online • AI" : (presenceSnapshot.get(normalizePeer(r.peerId)) || "Offline");
             st.classList.toggle("is-online", /^Online\b/i.test(st.textContent));
             info.append(name, st);
             const badge = document.createElement("b");
@@ -260,14 +272,15 @@
               "";
             const del = document.createElement("button");
             del.className = "friend-remove";
-            del.hidden = false;
-            del.style.display = "grid";
+            const aiContact = isAiChat(r.peerId);
+            del.hidden = aiContact;
+            del.style.display = aiContact ? "none" : "grid";
             del.style.placeItems = "center";
             del.style.gridColumn = "4";
             del.style.gridRow = "1";
             item.style.gridTemplateColumns = "42px minmax(0, 1fr) auto auto";
             del.textContent = "✕";
-            del.onclick = async () => {
+            if (aiContact) { del.onclick = null; } else del.onclick = async () => {
               if (!confirm(`Hapus ${r.display_name || r.phone || r.peerId} dari daftar teman?`)) return;
               const target = normalizePeer(r.peerId);
               const contacts = (await window.CallMeStorage?.all?.("contacts")) || [];

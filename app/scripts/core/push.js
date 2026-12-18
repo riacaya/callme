@@ -62,6 +62,7 @@
   }
 
   window.CallMePush = Object.freeze({
+    endpoint: ENDPOINT,
     notify: notify,
     message: function (to, text, meta) {
       notify(to, "message", me(), text, meta);

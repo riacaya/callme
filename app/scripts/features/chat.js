@@ -11,6 +11,35 @@
     const normalizePeer = chatUtils.normalizePeer;
     const formatFileSize = chatUtils.formatFileSize;
     const roomKey = chatUtils.roomKey;
+    const AI_CHAT_ID = "ai-chatme";
+    const isAiChat = (peerId) => normalizePeer(peerId) === AI_CHAT_ID;
+    const aiReplyText = (text) => {
+      const t = String(text || "").trim().toLowerCase();
+      if (!t) return "Hai, aku AI ChatMe. Tulis pesan apa saja.";
+      if (/\b(halo|hai|hi|ass?alam)\b/.test(t)) return "Halo! Aku AI ChatMe. Aku siap bantu di CallMe.";
+      if (/\b(nama|siapa kamu)\b/.test(t)) return "Namaku AI ChatMe.";
+      if (/\b(jam|waktu|tanggal|hari)\b/.test(t)) return `Sekarang ${new Date().toLocaleString("id-ID")}.`;
+      return "AI ChatMe (mode awal) menerima pesanmu: " + String(text || "").trim() + "\n\n(Integrasi AI 24 jam bisa disambungkan lewat endpoint GAS.)";
+    };
+    async function askAiChat(text) {
+      const endpoint = window.CallMePush?.endpoint;
+      const user = sessionStorage.getItem("callme-v2-session-user") || "";
+      const token = sessionStorage.getItem("callme-v2-session-token") || "";
+      if (!endpoint) return { ok: false, text: aiReplyText(text) };
+      try {
+        const res = await fetch(endpoint, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({ action: "ai-chat", user, token, message: String(text || "").slice(0, 4000) })
+        });
+        const data = await res.json().catch(() => null);
+        const reply = data?.reply || data?.text || data?.message;
+        if (data?.ok && reply) return { ok: true, text: String(reply) };
+        return { ok: false, text: aiReplyText(text), error: data?.error || "AI backend belum siap" };
+      } catch (error) {
+        return { ok: false, text: aiReplyText(text), error: String(error?.message || error) };
+      }
+    }
     const findTransferMeta = (id) =>
       id
         ? messages.querySelector(`[data-transfer-meta="${CSS.escape(id)}"]`)
@@ -719,6 +748,7 @@
         return;
       }
       if (!isRoomActive()) return;
+      if (isAiChat(activeFriend?.peerId)) { setConnectionStatus("AI ChatMe siap"); return; }
       if (window.CallMeP2P?.isConnected?.(activeFriend.peerId)) {
         cancelConnectionRetry();
         const friendLabel =
@@ -734,6 +764,7 @@
     });
     window.addEventListener("callme:p2p-status", (event) => {
       if (!activeFriend?.peerId) return;
+      if (isAiChat(activeFriend.peerId)) return;
       const id = event.detail?.peerId || "";
       const eventPeer = normalizePeer(id);
       const activePeer = normalizePeer(activeFriend.peerId);
@@ -765,6 +796,7 @@
     const maintainConnection = (initialDelay = 0) => {
       cancelConnectionRetry();
       if (!activeFriend?.peerId) return;
+      if (isAiChat(activeFriend.peerId)) { setConnectionStatus("AI ChatMe siap"); return; }
       // Panel chatroom dapat dibuka setelah event peer "open" terlewat.
       // Ambil status aktual dari transport agar tidak menunggu refresh.
       if (window.CallMeTransport?.isPeerReady?.()) {
@@ -820,7 +852,7 @@
         const callPanelUp =
           window.CallMeApp.current?.() === "voice-call" ||
           window.CallMeApp.current?.() === "video-call";
-        if (activeFriend?.peerId) {
+        if (activeFriend?.peerId && !isAiChat(activeFriend.peerId)) {
           void (async () => {
           try {
             const target = window.CallMeApp?.normalize?.(String(activeFriend.peerId).replace(/^cm-/i, "")) || activeFriend.peerId;
@@ -842,7 +874,11 @@
         if (!callPanelUp) window.CallMeApp.show("chatroom");
         if (friend?.peerId)
           await window.CallMeStorage?.remove?.("unread", friend.peerId);
-        maintainConnection();
+        if (isAiChat(activeFriend?.peerId)) {
+          setConnectionStatus("AI ChatMe siap");
+        } else {
+          maintainConnection();
+        }
         if (activeFriend?.peerId) {
           window.dispatchEvent(
             new CustomEvent("callme:room-open", {
@@ -1020,13 +1056,14 @@
       if (!value || !activeFriend || sending) return false;
       sending = true;
       try {
+        const aiMode = isAiChat(activeFriend.peerId);
         const row = {
           id: crypto.randomUUID(),
           kind: "text",
           roomId: roomKey(activeFriend.peerId),
           text: value,
           mine: true,
-          deliveryStatus: "sending",
+          deliveryStatus: aiMode ? "delivered" : "sending",
           createdAt: Date.now(),
         };
         // Bubble tampil sebelum menulis penyimpanan agar tidak ada jeda yang
@@ -1044,6 +1081,25 @@
               detail: { id: row.id, name: "pesan" },
             }),
           );
+        }
+        if (aiMode) {
+          setConnectionStatus("AI ChatMe sedang memproses...");
+          const result = await askAiChat(value);
+          const reply = {
+            id: window.CallMeApp.uid(),
+            kind: "text",
+            roomId: roomKey(activeFriend.peerId),
+            senderPeerId: AI_CHAT_ID,
+            text: result.text,
+            mine: false,
+            deliveryStatus: "delivered",
+            createdAt: Date.now(),
+          };
+          await window.CallMeStorage?.put?.("messages", reply);
+          render(reply);
+          tone(false);
+          setConnectionStatus(result.ok ? "AI ChatMe siap" : "AI ChatMe siap (mode lokal/fallback)");
+          return true;
         }
         sendingMessageIds.add(row.id);
         let p2pReady = Boolean(window.CallMeP2P?.isConnected?.(activeFriend.peerId));
