@@ -25,12 +25,14 @@
       const endpoint = window.CallMePush?.endpoint;
       const user = sessionStorage.getItem("callme-v2-session-user") || "";
       const token = sessionStorage.getItem("callme-v2-session-token") || "";
+      let displayName = user;
+      try { const p = JSON.parse(localStorage.getItem("callme-profile-" + user) || "null"); displayName = String(p?.display_name || p?.name || user || ""); } catch (_) {}
       if (!endpoint) return { ok: false, text: aiReplyText(text) };
       try {
         const res = await fetch(endpoint, {
           method: "POST",
           headers: { "Content-Type": "text/plain;charset=utf-8" },
-          body: JSON.stringify({ action: "ai-chat", user, token, message: String(text || "").slice(0, 4000) })
+          body: JSON.stringify({ action: "ai-chat", user, token, name: displayName, message: String(text || "").slice(0, 4000) })
         });
         const data = await res.json().catch(() => null);
         const reply = data?.reply || data?.text || data?.message;
