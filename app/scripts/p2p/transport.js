@@ -733,12 +733,6 @@ clearPeerOpenTimer();
       readyConnections.delete(existing);
       if (connections.get(id) === existing) connections.delete(id);
     }
-    // Anti-glare: jika dua sisi sama-sama memulai, sisi dengan ID lebih besar
-    // menunggu koneksi masuk (kecuali allowStandby/panggilan wake).
-    const myId = String(peer?.id || "");
-    if (!allowStandby && myId && myId > id) {
-      return null;
-    }
     const next = peer.connect(id, { reliable: true });
     // PeerJS mengembalikan undefined saat peer sedang terputus dari server.
     if (!next) return null;
