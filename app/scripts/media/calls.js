@@ -537,43 +537,42 @@
       const awake = window.CallMeP2P?.isConnected?.(target) ||
         await window.CallMeP2P?.probe?.(target, 2000);
       if (callSession !== session || callEnded) return;
-      if (awake) {
-        session.waitingForAnswer = true;
-        try { window.CallMeSound?.startRingtone?.(); } catch (_) {}
-        void startOutgoingP2P(mode, target, session);
-      } else {
-        session.waitingForAnswer = true;
-        try { window.CallMeSound?.startRingtone?.(); } catch (_) {}
+      const pushNeeded = !awake;
+      session.waitingForAnswer = true;
+      try { window.CallMeSound?.startRingtone?.(); } catch (_) {}
+      if (pushNeeded) {
         const p2pReady = window.CallMeP2P?.isPeerReady?.();
         status.textContent = p2pReady ? "Menunggu jawaban..." : "Koneksi P2P belum siap, menunggu jawaban lewat notifikasi...";
         window.CallMePush?.call?.(target, mode === "video", session.logId);
-        callSession.answerTimer = setTimeout(() => {
-          if (callSession !== session || !session.waitingForAnswer) return;
-          session.waitingForAnswer = false;
-          if (session.logId) void updateCallLog(session.logId, target, "missed");
-          finish(false);
-        }, 30000);
-        // Fallback: probe/presence bisa gagal walau peer sebenarnya hidup & siap
-        // (mis. APK baru bangun). Coba mulai P2P media berkala selama menunggu
-        // jawaban, tanpa bergantung konfirmasi "ready", sampai terhubung/diterima/
-        // timeout. Ini mencegah berhenti mencoba terlalu dini.
-        void (async () => {
-          let delay = 1200;
-          while (callSession === session && !callEnded && session.waitingForAnswer && !remoteReceived) {
-            // Percobaan media sedang berjalan (currentCall terisi) — tunggu
-            // hasilnya; error/close akan mengosongkan currentCall sehingga
-            // retry berlanjut, dan jawaban tetap mengakhiri loop.
-            if (currentCall) {
-              await new Promise((resolve) => setTimeout(resolve, 500));
-              continue;
-            }
-            await new Promise((resolve) => setTimeout(resolve, delay));
-            if (callSession !== session || callEnded || !session.waitingForAnswer || currentCall || remoteReceived) continue;
-            await startOutgoingP2P(mode, target, session);
-            delay = Math.min(delay + 800, 4000);
-          }
-        })();
+      } else {
+        status.textContent = "Memanggil...";
+        void startOutgoingP2P(mode, target, session);
       }
+      // Batas tunggu jawaban (diperpanjang untuk skenario wake/sleep).
+      callSession.answerTimer = setTimeout(() => {
+        if (callSession !== session || !session.waitingForAnswer) return;
+        session.waitingForAnswer = false;
+        if (session.logId) void updateCallLog(session.logId, target, "missed");
+        finish(false);
+      }, 60000);
+      // Fallback retry: probe/presence bisa salah. Coba mulai P2P media berkala
+      // selama menunggu jawaban sampai terhubung/diterima/timeout.
+      void (async () => {
+        let delay = 1200;
+        while (callSession === session && !callEnded && session.waitingForAnswer && !remoteReceived) {
+          // Percobaan media sedang berjalan (currentCall terisi) - tunggu
+          // hasilnya; error/close akan mengosongkan currentCall sehingga
+          // retry berlanjut, dan jawaban tetap mengakhiri loop.
+          if (currentCall) {
+            await new Promise((resolve) => setTimeout(resolve, 500));
+            continue;
+          }
+          await new Promise((resolve) => setTimeout(resolve, delay));
+          if (callSession !== session || callEnded || !session.waitingForAnswer || currentCall || remoteReceived) continue;
+          await startOutgoingP2P(mode, target, session);
+          delay = Math.min(delay + 800, 4000);
+        }
+      })();
     }
     document
       .querySelectorAll("[data-call]")
