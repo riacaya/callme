@@ -26,6 +26,49 @@
     const usersList = document.getElementById("admin-users");
     if (!adminButtons.length || !adminPanel || !turnButton || !turnProgressBar || !loadButton || !usersList) return;
 
+    // Debug log (bisa dicopy) untuk investigasi notif/call
+    const panelContent = adminPanel.querySelector(".panel-content");
+    const logWrap = document.createElement("section");
+    logWrap.innerHTML = '<hr class="settings-divider"><h2>Log debug</h2><div style="display:flex;gap:8px;margin:6px 0"><button type="button" class="admin-panel-action" id="admin-copy-log" style="margin:0">Copy log</button><button type="button" class="admin-panel-action" id="admin-clear-log" style="margin:0">Clear</button></div><p class="admin-info-label" id="admin-log-status" aria-live="polite">Log panggilan/notif untuk diagnosa.</p><textarea id="admin-log-view" readonly style="width:100%;min-height:180px;font:11px/1.35 monospace;padding:8px;border:1px solid #9aa3ad;border-radius:8px;background:var(--panel);color:var(--ink);resize:vertical"></textarea>';
+    panelContent?.appendChild(logWrap);
+    const logView = document.getElementById("admin-log-view");
+    const logStatus = document.getElementById("admin-log-status");
+    const copyLogBtn = document.getElementById("admin-copy-log");
+    const clearLogBtn = document.getElementById("admin-clear-log");
+    const debugLines = [];
+    const pushDebug = (level, msg) => {
+      const line = `[${new Date().toISOString()}] [${level}] ${msg}`;
+      debugLines.push(line);
+      if (debugLines.length > 300) debugLines.splice(0, debugLines.length - 300);
+      if (logView) { logView.value = debugLines.join("\n"); logView.scrollTop = logView.scrollHeight; }
+    };
+    window.CallMeDebug = { push: pushDebug, lines: debugLines };
+    ["debug","info","warn","error"].forEach((level) => {
+      const orig = console[level]?.bind(console);
+      console[level] = (...args) => {
+        try {
+          const text = args.map((a) => {
+            if (typeof a === "string") return a;
+            if (a && a.message) return a.message;
+            try { return JSON.stringify(a); } catch { return String(a); }
+          }).join(" ");
+          if (text.includes("[CallMe]")) pushDebug(level, text);
+        } catch {}
+        return orig?.(...args);
+      };
+    });
+    ["callme:peer-ready","callme:peer-server-status","callme:p2p-status","callme:p2p-error","callme:p2p-send-wait","callme:incoming-call","callme:fcm-call-accepted","callme:fcm-call-declined","callme:fcm-call-cancelled","callme:fcm-call-incoming","callme:notification-open"].forEach((name) => {
+      window.addEventListener(name, (event) => {
+        try { pushDebug("event", `${name} ${JSON.stringify(event.detail || {})}`); } catch { pushDebug("event", name); }
+      });
+    });
+    copyLogBtn?.addEventListener("click", async () => {
+      const text = debugLines.join("\n") || "(log kosong)";
+      try { await navigator.clipboard.writeText(text); if (logStatus) logStatus.textContent = "Log disalin."; }
+      catch { logView?.select?.(); document.execCommand("copy"); if (logStatus) logStatus.textContent = "Log disalin (fallback)."; }
+    });
+    clearLogBtn?.addEventListener("click", () => { debugLines.length = 0; if (logView) logView.value = ""; if (logStatus) logStatus.textContent = "Log dibersihkan."; });
+
     function updateAccess(user = currentUser()) {
       const allowed = isAdmin(user);
       adminButtons.forEach((button) => {

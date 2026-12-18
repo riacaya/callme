@@ -1,5 +1,5 @@
 /* CallMe service worker: push notifications + versioned app-shell caching. */
-const CACHE_VERSION = "callme-v7-2026-12-18-fix-apk-browser-wake-connect";
+const CACHE_VERSION = "callme-v7-2026-12-18-admin-debug-log";
 const APP_CACHE = `app-${CACHE_VERSION}`;
 // Shell lokal (modular) diprecache agar install/update tidak meninggalkan
 // chunk JS hilang saat offline. Aset CDN cross-origin tetap network-only.
