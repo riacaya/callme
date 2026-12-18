@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Panduan CallMe</title>
+  <style>
+    :root{--bg:#edf3f8;--card:#fff;--ink:#16324f;--muted:#5b6f82;--accent:#1672df;--line:#dbe7f1}
+    *{box-sizing:border-box} body{margin:0;font:16px/1.6 Arial,sans-serif;background:var(--bg);color:var(--ink)}
+    main{max-width:860px;margin:0 auto;padding:24px 16px 48px}
+    .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px;margin:14px 0}
+    h1,h2,h3{line-height:1.25;margin:0 0 10px} h1{font-size:28px} h2{font-size:20px;margin-top:4px}
+    p,li{color:var(--ink)} .muted{color:var(--muted)} ul,ol{margin:8px 0 0 20px;padding:0}
+    code{background:#f3f7fb;padding:1px 5px;border-radius:6px}
+    .tag{display:inline-block;background:#eaf3ff;color:#0f5fb8;border-radius:999px;padding:2px 10px;font-size:12px;margin-bottom:8px}
+    a{color:var(--accent)}
+  </style>
+</head>
+<body>
+<main>
+  <div class="card">
+    <span class="tag">CallMe</span>
+    <h1>Panduan Penggunaan CallMe</h1>
+    <p class="muted">Panduan singkat untuk pengguna CallMe (Web/PWA, APK Android, dan EXE Windows). Fitur bisa berbeda sedikit tergantung versi/perangkat.</p>
+  </div>
+
+  <div class="card">
+    <h2>1. Masuk / Daftar</h2>
+    <ul>
+      <li>Buka aplikasi CallMe.</li>
+      <li>Masukkan <b>Nomor HP atau Peer ID</b> dan <b>password</b>.</li>
+      <li>Tekan <b>Masuk</b> untuk masuk, atau <b>Daftar</b> untuk membuat akun baru.</li>
+      <li>Jika lupa sandi/akun bermasalah, hubungi admin.</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h2>2. Daftar Teman</h2>
+    <ul>
+      <li>Setelah login, Anda masuk ke halaman <b>Teman</b>.</li>
+      <li>Gunakan kolom pencarian untuk mencari nomor HP/Peer ID.</li>
+      <li>Klik nama teman untuk membuka <b>Chatroom</b>.</li>
+      <li>Kontak <b>AI ChatMe</b> tersedia otomatis untuk bantuan/chat AI.</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h2>3. Chat</h2>
+    <ul>
+      <li>Buka kontak dari daftar teman.</li>
+      <li>Ketik pesan lalu tekan tombol kirim.</li>
+      <li>Gunakan tombol lampiran untuk mengirim file/media (sesuai dukungan perangkat).</li>
+      <li>Jika pesan tertunda, tunggu koneksi P2P tersambung atau pastikan kedua pengguna online.</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h2>4. Panggilan Suara / Video</h2>
+    <ul>
+      <li>Buka room kontak, lalu tekan ikon <b>telepon</b> (suara) atau <b>video</b>.</li>
+      <li>Saat ada panggilan masuk, pilih <b>Terima</b> atau <b>Tolak</b>.</li>
+      <li>Izinkan akses <b>mikrofon</b> (dan <b>kamera</b> untuk video call) saat diminta.</li>
+      <li>Untuk kualitas terbaik, gunakan koneksi internet stabil.</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h2>5. AI ChatMe</h2>
+    <ul>
+      <li>Klik kontak <b>AI ChatMe</b> di daftar teman.</li>
+      <li>Tulis pertanyaan atau minta panduan penggunaan CallMe.</li>
+      <li>AI menjawab melalui layanan AI (jika server aktif). Jika server belum aktif, akan muncul jawaban fallback lokal.</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h2>6. Menu & Pengaturan</h2>
+    <ul>
+      <li>Buka menu (ikon garis tiga).</li>
+      <li><b>Edit Profil</b>: ubah profil/foto.</li>
+      <li><b>Pengaturan</b>: bahasa, tampilan/tema, nada dering panggilan, nada pesan, dan opsi koneksi.</li>
+      <li><b>Ekspor Chat</b>: ekspor/cadangkan chat.</li>
+      <li><b>About</b>: informasi aplikasi.</li>
+      <li><b>Log out</b>: keluar akun.</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h2>7. Notifikasi</h2>
+    <ul>
+      <li>Izinkan notifikasi agar pesan/panggilan masuk bisa muncul saat app di belakang.</li>
+      <li>Di Android/APK, pastikan izin notifikasi aktif dan baterai tidak membatasi app berlebihan.</li>
+      <li>Jika notifikasi tidak masuk, buka app sekali, cek izin notifikasi, lalu coba lagi.</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h2>8. Pemecahan Masalah</h2>
+    <ul>
+      <li><b>Tidak bisa login:</b> cek ID/nomor dan password; pastikan internet aktif.</li>
+      <li><b>Pesan tidak terkirim:</b> pastikan kedua pengguna online dan koneksi P2P siap.</li>
+      <li><b>Panggilan gagal:</b> cek izin mic/kamera, koneksi internet, lalu coba ulang. Tutup-buka app jika perlu.</li>
+      <li><b>AI tidak menjawab:</b> cek koneksi; jika mode fallback aktif, server AI belum siap.</li>
+      <li><b>Tampilan tidak update:</b> reload/refresh app dan tunggu update service worker.</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h2>9. Privasi & Keamanan</h2>
+    <ul>
+      <li>Jangan bagikan password atau token akun.</li>
+      <li>Gunakan perangkat tepercaya saat login.</li>
+      <li>Hubungi admin resmi CallMe jika butuh bantuan akun.</li>
+    </ul>
+    <p class="muted">Versi panduan: awal (berdasarkan analisis fitur aplikasi saat ini).</p>
+  </div>
+</main>
+</body>
+</html>
