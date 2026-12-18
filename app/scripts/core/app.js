@@ -206,7 +206,17 @@
                 return false;
               }
               try { window.CallMeP2P?.connect?.(peer, true); } catch (_) {}
-              window.CallMePush?.answerCall?.(peer, Boolean(detail.video), detail.callId || "");
+              const sendReady = () => {
+                try { window.CallMePush?.answerCall?.(peer, Boolean(detail.video), detail.callId || ""); } catch (_) {}
+                try { window.CallMeP2P?.sendCallControl?.({ kind: "call-accepted", callLogId: detail.callId || "", id: detail.callId || "" }, peer); } catch (_) {}
+              };
+              sendReady();
+              let readyN = 0;
+              const readyTimer = setInterval(() => {
+                readyN += 1;
+                if (readyN > 4) { clearInterval(readyTimer); return; }
+                sendReady();
+              }, 3000);
               logNotificationRoute("Jawaban otomatis dikirim; menunggu panggilan P2P", peer);
             } else {
               const contacts = (await window.CallMeStorage.all("contacts")) || [];
