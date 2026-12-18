@@ -762,17 +762,22 @@
         }
       })();
     };
+    const normPeer = (value) => String(value || "").replace(/^cm-/i, "").toLowerCase();
+    const sameCallPeer = (peerId) =>
+      Boolean(normPeer(peerId) && callSession?.peerId && normPeer(peerId) === normPeer(callSession.peerId));
+    const isEndCallKind = (kind) =>
+      /^(call-hangup|call-cancel|call-cancelled|call-canceled|call-end|call-ended|call-missed|missed)$/.test(String(kind || "").toLowerCase());
+
     window.addEventListener("callme:p2p-message", (event) => {
       const detail = event.detail || {};
-      if (detail.kind === "call-hangup" || detail.kind === "call-cancelled" || detail.kind === "call-canceled" || detail.kind === "call-ended" || detail.kind === "call-missed" || detail.kind === "missed") {
+      const kind = String(detail.kind || "").toLowerCase();
+      if (isEndCallKind(kind)) {
         finish(false);
         return;
       }
-      if (detail.kind === "call-declined") {
+      if (kind === "call-declined") {
         const peerId = detail.senderPeerId || detail.peerId || "";
-        if (callSession?.kind === "outgoing" && peerId &&
-            String(peerId).replace(/^cm-/i, "").toLowerCase() ===
-            String(callSession.peerId || "").replace(/^cm-/i, "").toLowerCase()) {
+        if (callSession?.kind === "outgoing" && sameCallPeer(peerId)) {
           callSession.waitingForAnswer = false;
           if (callSession.answerTimer) clearTimeout(callSession.answerTimer);
           if (callSession.logId) void updateCallLog(callSession.logId, callSession.peerId, "rejected");
@@ -780,7 +785,7 @@
         finish(false);
         return;
       }
-      if (detail.kind === "call-accepted") {
+      if (kind === "call-accepted") {
         handleCallAccepted(detail.senderPeerId || detail.peerId || detail.sender || "", detail.callLogId || detail.id || detail.callId || "");
         return;
       }
@@ -790,9 +795,7 @@
     });
     window.addEventListener("callme:fcm-call-declined", (event) => {
       const peerId = event.detail?.peerId || "";
-      if (callSession?.kind !== "outgoing" || !callSession.waitingForAnswer ||
-          String(peerId).replace(/^cm-/i, "").toLowerCase() !==
-          String(callSession.peerId).replace(/^cm-/i, "").toLowerCase()) return;
+      if (callSession?.kind !== "outgoing" || !callSession.waitingForAnswer || !sameCallPeer(peerId)) return;
       if (event.detail?.callId && callSession.logId && event.detail.callId !== callSession.logId) return;
       callSession.waitingForAnswer = false;
       if (callSession.answerTimer) clearTimeout(callSession.answerTimer);
@@ -800,10 +803,6 @@
       window.CallMeAndroid?.declinedCall?.();
       finish(false);
     });
-    const sameCallPeer = (peerId) =>
-      peerId && callSession?.peerId &&
-      String(peerId).replace(/^cm-/i, "").toLowerCase() ===
-      String(callSession.peerId).replace(/^cm-/i, "").toLowerCase();
     window.addEventListener("callme:fcm-call-cancelled", (event) => {
       const peerId = event.detail?.peerId || event.detail?.sender || "";
       if (!sameCallPeer(peerId)) return;

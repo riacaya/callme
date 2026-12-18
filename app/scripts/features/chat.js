@@ -258,7 +258,7 @@
         }
         setTimeout(load, 3000);
       };
-      const load = () => {
+      const loadThumb = () => {
         const bust = attempt
           ? `${target.includes("?") ? "&" : "?"}retry=${Date.now()}`
           : "";
@@ -268,7 +268,7 @@
         if (looksLikeErrorImage()) retryOrFail();
       });
       img.addEventListener("error", retryOrFail);
-      load();
+      loadThumb();
       return img;
     };
     const appendLinkified = (parent, text) => {
@@ -317,8 +317,10 @@
         gain.connect(toneCtx.destination);
         osc.start(at);
         osc.stop(at + 0.13);
-      } catch (error) {}
-    };
+      } catch (error) {
+        console.debug("[CallMe][chat] tone skipped", error?.name || error);
+      }
+    }
     // Zoom lightbox: klik gambar/video di chatroom -> tampil fullscreen
     // (zoom ke layar). Latar overlay solid gelap (#000), tanpa blur/backdrop.
     const openMediaZoom = (source, kind, name) => {
@@ -680,7 +682,7 @@
     const connectionStatus = (label) => {
       if (!activeRoute && activeFriend?.peerId)
         activeRoute = window.CallMeTransport?.getRoute?.(activeFriend.peerId) || "";
-      return `Terhubung dengan ${label}${activeRoute ? ` · ${activeRoute}` : ""}`;
+      return `Terhubung dengan ${label}${activeRoute ? ` - ${activeRoute}` : ""}`;
     };
     const refreshConnectionRoute = (peerId) => {
       let tries = 0;
@@ -905,8 +907,6 @@
           console.warn("Pesan diterima tetapi gagal disimpan lokal", error);
           window.dispatchEvent(new CustomEvent("callme:local-storage-warning", { detail: { id: row.id, name: row.name } }));
         }
-        if (row.id && row.kind !== "media" && row.kind !== "audio") {
-        }
       })();
       void (async () => {
         const contacts = (await window.CallMeStorage?.all?.("contacts")) || [];
@@ -919,7 +919,8 @@
           window.dispatchEvent(new CustomEvent("callme:contacts-updated"));
         }
       })().catch((error) => console.warn("Kontak pengirim gagal disimpan", error));
-    });    function updateSubmit() {
+    });
+    function updateSubmit() {
       const text = Boolean(input.value.trim());
       submit.type = text ? "submit" : "button";
       submit.setAttribute(

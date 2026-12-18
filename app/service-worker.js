@@ -1,12 +1,50 @@
 /* CallMe service worker: push notifications + versioned app-shell caching. */
-const CACHE_VERSION = "callme-v7-2026-11-18-v103";
+const CACHE_VERSION = "callme-v7-2026-12-18-sw-call-signal-map";
 const APP_CACHE = `app-${CACHE_VERSION}`;
+// Shell lokal (modular) diprecache agar install/update tidak meninggalkan
+// chunk JS hilang saat offline. Aset CDN cross-origin tetap network-only.
 const PRECACHE_URLS = [
   "./",
   "./index.html",
   "./manifest.webmanifest",
+  "./push-config.js",
+  "./assets/logo-32.png",
+  "./assets/logo-180.png",
   "./assets/logo-192.png",
   "./assets/callme-icons.svg",
+  "./scripts/vendor/peerjs-adapter.js",
+  "./scripts/core/identity.js",
+  "./scripts/core/profile-repository.js",
+  "./scripts/core/shell-bridge.js",
+  "./scripts/core/icons.js",
+  "./scripts/core/app-version.js",
+  "./scripts/core/error-report.js",
+  "./scripts/core/update-toast.js",
+  "./scripts/core/app.js",
+  "./scripts/core/push.js",
+  "./scripts/core/web-push.js",
+  "./scripts/storage/indexeddb.js",
+  "./scripts/p2p/transport.js",
+  "./scripts/p2p/facade.js",
+  "./scripts/media/image.js",
+  "./scripts/p2p/presence.js",
+  "./scripts/core/sound.js",
+  "./scripts/media/calls.js",
+  "./scripts/core/file-transfer.js",
+  "./scripts/media/attachments.js",
+  "./scripts/core/security.js",
+  "./scripts/features/chat-utils.js",
+  "./scripts/features/friends.js",
+  "./scripts/features/chat.js",
+  "./scripts/features/location.js",
+  "./scripts/features/settings.js",
+  "./scripts/features/about.js",
+  "./scripts/features/chat-export.js",
+  "./scripts/i18n/locale-id.js",
+  "./scripts/i18n/locale-en.js",
+  "./scripts/i18n/translator.js",
+  "./scripts/features/profile.js",
+  "./scripts/features/admin.js",
 ];
 
 self.addEventListener("install", (event) => {
@@ -108,6 +146,15 @@ function hasFocusedClient(clients) {
   return false;
 }
 
+function isCallEndKind(kind) {
+  var k = String(kind || "").trim().toLowerCase();
+  return /^(call-cancel|call-cancelled|call-canceled|call-hangup|call-end|call-ended|call-missed|missed)$/.test(k);
+}
+function isCallResponseKind(kind) {
+  var k = String(kind || "").trim().toLowerCase();
+  return k === "call-accepted" || k === "call-declined" || isCallEndKind(k);
+}
+
 function shouldDeliverPush(data, activeUser, clients) {
   var recipient = pushBare(data && (data.recipient || data.to));
   // Tanpa pengguna aktif (logout), jangan tampilkan notif milik akun lain.
@@ -134,11 +181,12 @@ self.addEventListener("push", function (event) {
     var activeUser = res[0];
     var clients = res[1] || [];
     if (!shouldDeliverPush(data, activeUser, clients)) return undefined;
-    if (data.kind === "call-accepted" || data.kind === "call-declined" || data.kind === "call-cancelled" || data.kind === "call-canceled" || data.kind === "call-hangup" || data.kind === "call-ended" || data.kind === "call-missed" || data.kind === "missed") {
+    var kind = String(data.kind || "").trim().toLowerCase();
+    if (isCallResponseKind(kind)) {
       clients.forEach(function (client) {
-        client.postMessage({ type: "callme:call-response", detail: { kind: data.kind, peerId: data.sender || data.title || "", callId: data.id || "" } });
+        client.postMessage({ type: "callme:call-response", detail: { kind: kind, peerId: data.sender || data.title || "", callId: data.id || "" } });
       });
-      if (/^call-(cancel|hangup|end|missed)|^missed/.test(String(data.kind || ""))) {
+      if (isCallEndKind(kind)) {
         return self.registration.getNotifications().then(function (list) {
           list.forEach(function (n) {
             var nd = n.data || {};

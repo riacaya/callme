@@ -14,6 +14,7 @@
     "probe",
     "hasConnection",
     "isPeerReady",
+    "whenPeerReady",
     "getStatus",
   ];
   const booleanMethods = new Set([
@@ -26,6 +27,7 @@
   function callTransport(name, args) {
     const transport = root.CallMeTransport;
     if (!transport || typeof transport[name] !== "function") {
+      if (name === "whenPeerReady") return Promise.resolve(false);
       return booleanMethods.has(name) ? false : null;
     }
     return transport[name](...args);

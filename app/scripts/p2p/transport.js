@@ -20,8 +20,47 @@
   // putar ulang pemanggil (1 dtk) menemukan kita di siklus berikutnya.
   // Jendela tetap 60 detik (60×1 dtk) — sama dengan versi lama 30×2 dtk,
   // jadi tidak ada percobaan yang terbuang, hanya jaraknya yang dirapatkan.
-  const ID_CONFLICT_RETRY_DELAY = 1000;
-  const ID_CONFLICT_RETRY_LIMIT = 60;
+  // === Config (murni, tanpa state runtime) ===
+  const TRANSPORT_CONFIG = Object.freeze({
+    ID_CONFLICT_RETRY_DELAY: 1000,
+    ID_CONFLICT_RETRY_LIMIT: 60,
+    DIRECT_FAIL_LIMIT: 3,
+    STUN_SERVERS: Object.freeze([
+      { urls: "stun:stun.l.google.com:19302" },
+      { urls: "stun:stun1.l.google.com:19302" },
+      { urls: "stun:stun2.l.google.com:19302" },
+      { urls: "stun:stun.relay.metered.ca:80" },
+    ]),
+    TURN_ONLY_SERVERS: Object.freeze([
+      {
+        urls: "turn:global.relay.metered.ca:80",
+        username: "466494188ac3580fb1c6df34",
+        credential: "f8Qc+SUXdyhuVIgB",
+      },
+      {
+        urls: "turn:global.relay.metered.ca:80?transport=tcp",
+        username: "466494188ac3580fb1c6df34",
+        credential: "f8Qc+SUXdyhuVIgB",
+      },
+      {
+        urls: "turn:global.relay.metered.ca:443",
+        username: "466494188ac3580fb1c6df34",
+        credential: "f8Qc+SUXdyhuVIgB",
+      },
+      {
+        urls: "turns:global.relay.metered.ca:443?transport=tcp",
+        username: "466494188ac3580fb1c6df34",
+        credential: "f8Qc+SUXdyhuVIgB",
+      },
+    ]),
+  });
+  const ID_CONFLICT_RETRY_DELAY = TRANSPORT_CONFIG.ID_CONFLICT_RETRY_DELAY;
+  const ID_CONFLICT_RETRY_LIMIT = TRANSPORT_CONFIG.ID_CONFLICT_RETRY_LIMIT;
+  const DIRECT_FAIL_LIMIT = TRANSPORT_CONFIG.DIRECT_FAIL_LIMIT;
+  const STUN_SERVERS = TRANSPORT_CONFIG.STUN_SERVERS;
+  const TURN_ONLY_SERVERS = TRANSPORT_CONFIG.TURN_ONLY_SERVERS;
+
+  // === State runtime ===
   const connections = new Map(),
     readyConnections = new Set(),
     pending = new Map(),
@@ -30,34 +69,12 @@
     presenceTimers = new Map(),
     routeByPeer = new Map(),
     listeners = new Set();
-  const STUN_SERVERS = [
-    { urls: "stun:stun.l.google.com:19302" },
-    { urls: "stun:stun1.l.google.com:19302" },
-    { urls: "stun:stun2.l.google.com:19302" },
-    { urls: "stun:stun.relay.metered.ca:80" },
-  ];
-  const TURN_ONLY_SERVERS = [
-    {
-      urls: "turn:global.relay.metered.ca:80",
-      username: "466494188ac3580fb1c6df34",
-      credential: "f8Qc+SUXdyhuVIgB",
-    },
-    {
-      urls: "turn:global.relay.metered.ca:80?transport=tcp",
-      username: "466494188ac3580fb1c6df34",
-      credential: "f8Qc+SUXdyhuVIgB",
-    },
-    {
-      urls: "turn:global.relay.metered.ca:443",
-      username: "466494188ac3580fb1c6df34",
-      credential: "f8Qc+SUXdyhuVIgB",
-    },
-    {
-      urls: "turns:global.relay.metered.ca:443?transport=tcp",
-      username: "466494188ac3580fb1c6df34",
-      credential: "f8Qc+SUXdyhuVIgB",
-    },
-  ];
+  const clearPeerOpenTimer = () => {
+    clearTimeout(peerOpenTimer);
+    peerOpenTimer = null;
+  };
+
+  // === Util/ICE murni ===
   const isNoTurnMode = () => {
     try { return localStorage.getItem("callme-v2-no-turn") === "1"; } catch { return false; }
   };
@@ -72,7 +89,6 @@
     String(value || "")
       .replace(/^cm-/i, "")
       .toLowerCase();
-  const DIRECT_FAIL_LIMIT = 3;
   function escalateToTurn(reason) {
     if (isNoTurnMode() || !lastIdentity) return false;
     directFailCount++;
@@ -114,8 +130,7 @@
       publishPeerServerStatus(peer.open ? "online" : "connecting", { peerId: id });
       return true;
     }
-    clearTimeout(peerOpenTimer);
-    peerOpenTimer = null;
+clearPeerOpenTimer();
     if (peer)
       try {
         peer.__disposed = true;
@@ -156,9 +171,9 @@
       if (!isCurrent()) return;
       // Terdaftar berhasil → bentrok sebelumnya sudah selesai.
       idConflictRetries = 0;
-      clearTimeout(peerOpenTimer);
-      peerOpenTimer = null;
+clearPeerOpenTimer();
       publishPeerServerStatus("online", { peerId: instance.id });
+      window.dispatchEvent(new CustomEvent("callme:peer-ready", { detail: { peerId: instance.id } }));
     });
     instance.on("connection", (next) => {
       if (!isCurrent()) return;
@@ -187,8 +202,7 @@
         if (error?.type === "webrtc" && !turnEscalated && !isNoTurnMode()) escalateToTurn("peer-webrtc-error");
         return;
       }
-      clearTimeout(peerOpenTimer);
-      peerOpenTimer = null;
+clearPeerOpenTimer();
       publishPeerServerStatus(idInUse ? "conflict" : "offline", {
         error,
         reason: error?.type || error?.message || "peer-error",
@@ -216,8 +230,7 @@
     });
     instance.on("disconnected", () => {
       if (!isCurrent()) return;
-      clearTimeout(peerOpenTimer);
-      peerOpenTimer = null;
+clearPeerOpenTimer();
       publishPeerServerStatus("offline", { reason: "disconnected" });
       try {
         instance.reconnect();
@@ -739,16 +752,9 @@
       ),
       identity = normalizePeerIdentity(rawTarget);
     const target = `cm-${identity}`,
-      next =
-        connections.get(target)?.open &&
-        readyConnections.has(connections.get(target))
-          ? connections.get(target)
-          : [...connections.values()].find(
-              (item) =>
-                item?.peer === target &&
-                item?.open &&
-                readyConnections.has(item),
-            );
+      next = isReadyConnection(connections.get(target))
+        ? connections.get(target)
+        : [...connections.values()].find((item) => item?.peer === target && isReadyConnection(item));
     if (!next) {
       window.dispatchEvent(
         new CustomEvent("callme:p2p-send-wait", {
@@ -779,7 +785,7 @@
     const identity = normalizePeerIdentity(peerId), target = `cm-${identity}`;
     if (!identity) return false;
     const existing = connections.get(target);
-    if (existing?.open && readyConnections.has(existing)) {
+    if (isReadyConnection(existing)) {
       try { existing.send(data); return true; } catch {}
     }
     // Hangup hanya berlaku untuk sesi yang masih berlangsung. Jangan antrekan
@@ -809,8 +815,7 @@
   }
   function stop() {
     clearTimeout(registerTimer);
-    clearTimeout(peerOpenTimer);
-    peerOpenTimer = null;
+clearPeerOpenTimer();
     registerTimer = null;
     idConflictRetries = 0;
     directFailCount = 0;
@@ -831,10 +836,12 @@
     mediaParts.clear();
     completedFiles.clear();
   }
+  function isReadyConnection(connection) {
+    return Boolean(connection?.open && readyConnections.has(connection));
+  }
   function isConnected(peerId) {
     const identity = normalizePeerIdentity(peerId);
-    const connection = connections.get(`cm-${identity}`);
-    return Boolean(connection?.open && readyConnections.has(connection));
+    return isReadyConnection(connections.get(`cm-${identity}`));
   }
   function probe(peerId, timeout = 3000) {
     const identity = normalizePeerIdentity(peerId), target = `cm-${identity}`;
@@ -851,7 +858,7 @@
       };
       const ping = () => {
         const connection = connections.get(target);
-        if (!connection?.open || !readyConnections.has(connection)) return false;
+        if (!isReadyConnection(connection)) return false;
         try {
           connection.send({ kind: "presence-ping" });
           return true;
@@ -891,6 +898,28 @@
   function isPeerReady() {
     return Boolean(peer && !peer.destroyed && peer.open && peer.id);
   }
+  function whenPeerReady(timeoutMs = 60000) {
+    if (isPeerReady()) return Promise.resolve(true);
+    return new Promise((resolve) => {
+      let settled = false;
+      const finish = (value) => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        window.removeEventListener("callme:peer-ready", onReady);
+        window.removeEventListener("callme:peer-server-status", onStatus);
+        resolve(value);
+      };
+      const onReady = () => { if (isPeerReady()) finish(true); };
+      const onStatus = (event) => {
+        const status = String(event?.detail?.status || "");
+        if (status === "conflict" || status === "error" || status === "stopped") finish(false);
+      };
+      const timer = setTimeout(() => finish(isPeerReady()), Math.max(0, Number(timeoutMs) || 0));
+      window.addEventListener("callme:peer-ready", onReady);
+      window.addEventListener("callme:peer-server-status", onStatus);
+    });
+  }
   function getRoute(peerId) {
     return routeByPeer.get(`cm-${normalizePeerIdentity(peerId)}`) || "";
   }
@@ -916,6 +945,7 @@
     probe,
     hasConnection,
     isPeerReady,
+    whenPeerReady,
     getRoute,
   };
 })();

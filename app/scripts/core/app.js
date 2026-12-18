@@ -160,6 +160,9 @@
   let notificationRoutePromise = null;
   const logNotificationRoute = (message, peer, detail = "") => {
     const target = String(peer || "").replace(/^cm-/i, "").toLowerCase();
+    const suffix = detail ? ` (${detail})` : "";
+    const who = target ? ` [${target}]` : "";
+    console.debug(`[CallMe][notif] ${message}${who}${suffix}`);
   };
   async function routeNotification(detail) {
     if (notificationRoutePromise) return notificationRoutePromise;
@@ -182,10 +185,15 @@
               // Match APK: do not open a room or claim the call until this
               // browser's PeerJS identity is registered and can receive media.
               window.__callmeAutoAnswerPending = true;
-              const readyDeadline = Date.now() + 60000;
-              while (Date.now() < readyDeadline && !window.CallMeP2P?.isPeerReady?.())
-                await new Promise((resolve) => setTimeout(resolve, 250));
-              if (!window.CallMeP2P?.isPeerReady?.()) {
+              const ready = typeof window.CallMeP2P?.whenPeerReady === "function"
+                ? await window.CallMeP2P.whenPeerReady(60000)
+                : await (async () => {
+                    const readyDeadline = Date.now() + 60000;
+                    while (Date.now() < readyDeadline && !window.CallMeP2P?.isPeerReady?.())
+                      await new Promise((resolve) => setTimeout(resolve, 250));
+                    return Boolean(window.CallMeP2P?.isPeerReady?.());
+                  })();
+              if (!ready) {
                 window.__callmeAutoAnswerPending = false;
                 logNotificationRoute("Jawaban tidak dikirim: PeerJS belum siap", peer);
                 return false;
@@ -227,14 +235,22 @@
     routeNotification,
   });
 
+  const normalizeCallSignalKind = (kind) => {
+    const k = String(kind || "").trim().toLowerCase();
+    if (k === "call-accepted" || k === "call-declined") return k;
+    if (/^(call-cancel|call-cancelled|call-canceled|call-hangup|call-end|call-ended|call-missed|missed)$/.test(k)) return "call-cancelled";
+    return "";
+  };
+
   navigator.serviceWorker?.addEventListener("message", (event) => {
     if (event.data?.type === "callme:notification-open")
       void routeNotification(event.data.detail || {});
     if (event.data?.type === "callme:call-response") {
       const detail = event.data.detail || {};
-      if (detail.kind === "call-accepted" || detail.kind === "call-declined") {
-        window.dispatchEvent(new CustomEvent(`callme:fcm-${detail.kind}`, { detail: { peerId: detail.peerId || "" } }));
-      } else if (/^(call-cancel|call-hangup|call-end|call-missed|missed)/.test(String(detail.kind || ""))) {
+      const kind = normalizeCallSignalKind(detail.kind);
+      if (kind === "call-accepted" || kind === "call-declined") {
+        window.dispatchEvent(new CustomEvent(`callme:fcm-${kind}`, { detail: { peerId: detail.peerId || "", callId: detail.callId || "" } }));
+      } else if (kind === "call-cancelled") {
         window.dispatchEvent(new CustomEvent("callme:fcm-call-cancelled", { detail: { peerId: detail.peerId || "", callId: detail.callId || "" } }));
       }
     }
