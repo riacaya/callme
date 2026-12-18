@@ -804,7 +804,7 @@
       }
       const peerId = activeFriend.peerId;
       const find = () => {
-        if (!isRoomActive() || activeFriend?.peerId !== peerId) {
+        if (!isRoomActive() || activeFriend?.peerId !== peerId || isAiChat(activeFriend?.peerId)) {
           connectionTimer = null;
           return;
         }
