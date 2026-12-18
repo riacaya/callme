@@ -919,6 +919,8 @@
           const btn = view.querySelector(`[data-call-accept="${mode}"]`);
           if (!btn || btn.hidden || pendingIncoming?.incoming !== incoming) return false;
           window.__callmeAutoAnswerPending = false;
+          clearTimeout(window.__callmeAutoAnswerPendingTimer);
+          window.__callmeAutoAnswerPendingTimer = null;
           btn.click();
           return true;
         };

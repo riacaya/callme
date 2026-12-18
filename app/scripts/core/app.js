@@ -185,6 +185,11 @@
               // Match APK: do not open a room or claim the call until this
               // browser's PeerJS identity is registered and can receive media.
               window.__callmeAutoAnswerPending = true;
+              clearTimeout(window.__callmeAutoAnswerPendingTimer);
+              window.__callmeAutoAnswerPendingTimer = setTimeout(() => {
+                window.__callmeAutoAnswerPending = false;
+                window.__callmeAutoAnswerPendingTimer = null;
+              }, 90000);
               const ready = typeof window.CallMeP2P?.whenPeerReady === "function"
                 ? await window.CallMeP2P.whenPeerReady(60000)
                 : await (async () => {
@@ -195,6 +200,8 @@
                   })();
               if (!ready) {
                 window.__callmeAutoAnswerPending = false;
+                clearTimeout(window.__callmeAutoAnswerPendingTimer);
+                window.__callmeAutoAnswerPendingTimer = null;
                 logNotificationRoute("Jawaban tidak dikirim: PeerJS belum siap", peer);
                 return false;
               }
