@@ -1,5 +1,5 @@
 /* CallMe service worker: push notifications + versioned app-shell caching. */
-const CACHE_VERSION = "callme-v8-2026-12-18-ai-chatme-fix2";
+const CACHE_VERSION = "callme-v8-2026-12-18-ai-chatme-fix3";
 const APP_CACHE = `app-${CACHE_VERSION}`;
 // Shell lokal (modular) diprecache agar install/update tidak meninggalkan
 // chunk JS hilang saat offline. Aset CDN cross-origin tetap network-only.

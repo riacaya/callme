@@ -11,7 +11,7 @@
     const normalizePeer = chatUtils.normalizePeer;
     const formatFileSize = chatUtils.formatFileSize;
     const roomKey = chatUtils.roomKey;
-    const AI_CHAT_ID = "ai-chatme";
+    const AI_CHAT_ID = "aichatme";
     const isAiChat = (peerId) => normalizePeer(peerId) === AI_CHAT_ID;
     const aiReplyText = (text) => {
       const t = String(text || "").trim().toLowerCase();

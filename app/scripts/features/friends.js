@@ -7,7 +7,7 @@
       searchStatus = document.getElementById("friend-search-status");
     if (!list || !form || !query) return;
     const setSearchStatus = (text = "") => { if (searchStatus) searchStatus.textContent = text; };
-    const AI_CHAT_ID = "ai-chatme";
+    const AI_CHAT_ID = "aichatme";
     const AI_CHAT_CONTACT = Object.freeze({
       peerId: AI_CHAT_ID,
       phone: AI_CHAT_ID,
