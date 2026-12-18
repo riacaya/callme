@@ -836,6 +836,10 @@ clearPeerOpenTimer();
     mediaParts.clear();
     completedFiles.clear();
   }
+  window.addEventListener("pagehide", (event) => {
+    if (!event.persisted) stop();
+  });
+  window.addEventListener("beforeunload", () => stop());
   function isReadyConnection(connection) {
     return Boolean(connection?.open && readyConnections.has(connection));
   }
