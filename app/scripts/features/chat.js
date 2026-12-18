@@ -872,6 +872,9 @@
           activeFriend?.display_name || activeFriend?.phone || activeFriend?.peerId || "Chatroom";
         const aiMode = isAiChat(activeFriend?.peerId);
         document.querySelectorAll('[data-call="voice"],[data-call="video"]').forEach((btn) => { btn.hidden = aiMode; btn.style.display = aiMode ? "none" : ""; });
+        const attachBtn = document.getElementById("attach-button");
+        if (attachBtn) { attachBtn.hidden = aiMode; attachBtn.style.display = aiMode ? "none" : ""; }
+        updateSubmit();
         messages.replaceChildren();
         if (!callPanelUp) window.CallMeApp.show("chatroom");
         if (friend?.peerId)
@@ -1234,6 +1237,10 @@
       if (recorder) {
         event.preventDefault();
         recorder.stop();
+        return;
+      }
+      if (isAiChat(activeFriend?.peerId)) {
+        event.preventDefault();
         return;
       }
       const micStatus = (text) => {
