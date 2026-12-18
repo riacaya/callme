@@ -18,12 +18,14 @@
             button.hidden = false;
             button.disabled = true;
             button.style.opacity = "0.35";
+            button.style.filter = "grayscale(1) brightness(0.45)";
             button.style.pointerEvents = "none";
             button.setAttribute("aria-disabled", "true");
           } else {
             button.hidden = hidden;
             button.disabled = false;
             button.style.opacity = "";
+            button.style.filter = "";
             button.style.pointerEvents = "";
             button.setAttribute("aria-disabled", "false");
           }

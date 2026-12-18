@@ -874,6 +874,7 @@
         document.querySelectorAll('[data-call="voice"],[data-call="video"]').forEach((btn) => {
           btn.disabled = aiMode;
           btn.style.opacity = aiMode ? "0.35" : "";
+          btn.style.filter = aiMode ? "grayscale(1) brightness(0.45)" : "";
           btn.style.pointerEvents = aiMode ? "none" : "";
           btn.setAttribute("aria-disabled", aiMode ? "true" : "false");
           btn.title = aiMode ? "Tidak tersedia untuk AI ChatMe" : "";
