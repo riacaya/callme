@@ -870,6 +870,8 @@
         updateAvatar();
         title.textContent =
           activeFriend?.display_name || activeFriend?.phone || activeFriend?.peerId || "Chatroom";
+        const aiMode = isAiChat(activeFriend?.peerId);
+        document.querySelectorAll('[data-call="voice"],[data-call="video"]').forEach((btn) => { btn.hidden = aiMode; btn.style.display = aiMode ? "none" : ""; });
         messages.replaceChildren();
         if (!callPanelUp) window.CallMeApp.show("chatroom");
         if (friend?.peerId)
