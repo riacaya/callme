@@ -178,7 +178,18 @@
       const deleted = new Set((await window.CallMeStorage?.all?.("settings") || [])
         .filter((row) => String(row.key || "").startsWith("deleted-contact:"))
         .map((row) => normalizePeer(String(row.key).slice("deleted-contact:".length))));
-      const ensureAiContact = (arr) => (arr.some((row) => isAiChat(row.peerId)) ? arr : [{ ...AI_CHAT_CONTACT }, ...arr]);
+      const ensureAiContact = (arr) => {
+        const seen = new Set();
+        const out = [];
+        for (const row of arr) {
+          const id = normalizePeer(row && row.peerId);
+          if (!id || seen.has(id)) continue;
+          seen.add(id);
+          out.push(row);
+        }
+        if (!out.some((row) => isAiChat(row.peerId))) out.unshift({ ...AI_CHAT_CONTACT });
+        return out;
+      };
       let rows = ensureAiContact(contacts.filter((row) => !deleted.has(normalizePeer(row.peerId))));
       if (!cacheOnly) {
         // Render dari cache lebih dulu supaya daftar tampil seketika.
