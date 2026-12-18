@@ -875,6 +875,7 @@
         if (friend?.peerId)
           await window.CallMeStorage?.remove?.("unread", friend.peerId);
         if (isAiChat(activeFriend?.peerId)) {
+          cancelConnectionRetry();
           setConnectionStatus("AI ChatMe siap");
         } else {
           maintainConnection();
@@ -1084,21 +1085,32 @@
         }
         if (aiMode) {
           setConnectionStatus("AI ChatMe sedang memproses...");
-          const result = await askAiChat(value);
-          const reply = {
-            id: window.CallMeApp.uid(),
-            kind: "text",
-            roomId: roomKey(activeFriend.peerId),
-            senderPeerId: AI_CHAT_ID,
-            text: result.text,
-            mine: false,
-            deliveryStatus: "delivered",
-            createdAt: Date.now(),
-          };
-          await window.CallMeStorage?.put?.("messages", reply);
-          render(reply);
-          tone(false);
-          setConnectionStatus(result.ok ? "AI ChatMe siap" : "AI ChatMe siap (mode lokal/fallback)");
+          try {
+            const result = await askAiChat(value);
+            const reply = {
+              id: (window.CallMeApp && window.CallMeApp.uid ? window.CallMeApp.uid() : (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()))),
+              kind: "text",
+              roomId: roomKey(activeFriend.peerId),
+              senderPeerId: AI_CHAT_ID,
+              text: result && result.text ? result.text : aiReplyText(value),
+              mine: false,
+              deliveryStatus: "delivered",
+              createdAt: Date.now(),
+            };
+            try { await window.CallMeStorage?.put?.("messages", reply); } catch (e) { console.warn("Pesan AI tidak tersimpan lokal", e); }
+            render(reply);
+            tone(false);
+            setConnectionStatus(result && result.ok ? "AI ChatMe siap" : "AI ChatMe siap (mode lokal/fallback)");
+          } catch (e) {
+            console.error("[CallMe] AI chat gagal", e);
+            setConnectionStatus("AI ChatMe error");
+            try {
+              const fallback = { id: (crypto.randomUUID ? crypto.randomUUID() : String(Date.now())), kind: "text", roomId: roomKey(activeFriend.peerId), senderPeerId: AI_CHAT_ID, text: aiReplyText(value), mine: false, deliveryStatus: "delivered", createdAt: Date.now() };
+              try { await window.CallMeStorage?.put?.("messages", fallback); } catch (e2) {}
+              render(fallback);
+              setConnectionStatus("AI ChatMe siap (mode lokal/fallback)");
+            } catch (e3) {}
+          }
           return true;
         }
         sendingMessageIds.add(row.id);
