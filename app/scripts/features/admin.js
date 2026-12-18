@@ -9,7 +9,7 @@
   const TURN_TEST_PEERS = { riacaya: "cm-riacaya99", aurora: "cm-aurora99" };
   const TURN_TEST_TIMEOUT = 30000;
   const normalize = (value) => String(value || "").trim().replace(/^cm-/i, "").toLowerCase();
-  const isAdmin = (value) => /^(aurora|riacaya)$/.test(normalize(value));
+  const isAdmin = (value) => /^(aurora|riacaya|6282338013610|082338013610)$/.test(normalize(value));
   const currentUser = () => sessionStorage.getItem("callme-v2-session-user") || "";
   const fallbackAvatar = () => window.CallMeChatUtils?.defaultAvatar || "assets/logo-192.png";
 
