@@ -198,6 +198,7 @@
                 logNotificationRoute("Jawaban tidak dikirim: PeerJS belum siap", peer);
                 return false;
               }
+              try { window.CallMeP2P?.connect?.(peer, true); } catch (_) {}
               window.CallMePush?.answerCall?.(peer, Boolean(detail.video), detail.callId || "");
               logNotificationRoute("Jawaban otomatis dikirim; menunggu panggilan P2P", peer);
             } else {
