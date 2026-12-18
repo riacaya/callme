@@ -871,9 +871,21 @@
         title.textContent =
           activeFriend?.display_name || activeFriend?.phone || activeFriend?.peerId || "Chatroom";
         const aiMode = isAiChat(activeFriend?.peerId);
-        document.querySelectorAll('[data-call="voice"],[data-call="video"]').forEach((btn) => { btn.hidden = aiMode; btn.style.display = aiMode ? "none" : ""; });
+        document.querySelectorAll('[data-call="voice"],[data-call="video"]').forEach((btn) => {
+          btn.disabled = aiMode;
+          btn.style.opacity = aiMode ? "0.45" : "";
+          btn.style.pointerEvents = aiMode ? "none" : "";
+          btn.setAttribute("aria-disabled", aiMode ? "true" : "false");
+          btn.title = aiMode ? "Tidak tersedia untuk AI ChatMe" : "";
+        });
         const attachBtn = document.getElementById("attach-button");
-        if (attachBtn) { attachBtn.hidden = aiMode; attachBtn.style.display = aiMode ? "none" : ""; }
+        if (attachBtn) {
+          attachBtn.disabled = aiMode;
+          attachBtn.style.opacity = aiMode ? "0.45" : "";
+          attachBtn.style.pointerEvents = aiMode ? "none" : "";
+          attachBtn.setAttribute("aria-disabled", aiMode ? "true" : "false");
+          attachBtn.title = aiMode ? "Tidak tersedia untuk AI ChatMe" : "";
+        }
         updateSubmit();
         messages.replaceChildren();
         if (!callPanelUp) window.CallMeApp.show("chatroom");

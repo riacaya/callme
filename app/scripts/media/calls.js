@@ -10,8 +10,24 @@
     const panel = (mode) =>
       document.querySelector(`[data-panel="${mode}-call"]`);
     const setChatCallButtonsHidden = (hidden) => {
+      const aiPeer = window.CallMeChat?.activePeer?.();
+      const isAi = !!(aiPeer && (window.CallMeApp?.normalize?.(String(aiPeer).replace(/^cm-/i, "")) || String(aiPeer).replace(/^cm-/i, "").toLowerCase()) === "aichatme");
       document.querySelectorAll('[data-panel="chatroom"] [data-call]')
-        .forEach((button) => { button.hidden = hidden; });
+        .forEach((button) => {
+          if (isAi) {
+            button.hidden = false;
+            button.disabled = true;
+            button.style.opacity = "0.45";
+            button.style.pointerEvents = "none";
+            button.setAttribute("aria-disabled", "true");
+          } else {
+            button.hidden = hidden;
+            button.disabled = false;
+            button.style.opacity = "";
+            button.style.pointerEvents = "";
+            button.setAttribute("aria-disabled", "false");
+          }
+        });
     };
     const setMediaSource = (element, mediaStream) => {
       element.srcObject = mediaStream;
@@ -577,7 +593,12 @@
     document
       .querySelectorAll("[data-call]")
       .forEach((button) =>
-        button.addEventListener("click", () => open(button.dataset.call)),
+        button.addEventListener("click", () => {
+          const aiPeer = window.CallMeChat?.activePeer?.();
+          const isAi = !!(aiPeer && (window.CallMeApp?.normalize?.(String(aiPeer).replace(/^cm-/i, "")) || String(aiPeer).replace(/^cm-/i, "").toLowerCase()) === "aichatme");
+          if (isAi) return;
+          open(button.dataset.call);
+        }),
       );
     document
       .querySelectorAll("[data-call-reject]")
