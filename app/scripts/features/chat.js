@@ -311,13 +311,28 @@
       loadThumb();
       return img;
     };
+    const appendFormattedText = (parent, text) => {
+      const re = /\*\*(.+?)\*\*/g;
+      let last = 0;
+      let match;
+      while ((match = re.exec(text))) {
+        if (match.index > last)
+          parent.append(document.createTextNode(text.slice(last, match.index)));
+        const strong = document.createElement("strong");
+        strong.textContent = match[1];
+        parent.append(strong);
+        last = match.index + match[0].length;
+      }
+      if (last < text.length)
+        parent.append(document.createTextNode(text.slice(last)));
+    };
     const appendLinkified = (parent, text) => {
       const re = /(https?:\/\/[^\s<>"']+|www\.[^\s<>"']+)/gi;
       let last = 0;
       let match;
       while ((match = re.exec(text))) {
         if (match.index > last)
-          parent.append(document.createTextNode(text.slice(last, match.index)));
+          appendFormattedText(parent, text.slice(last, match.index));
         const url = match[0].replace(/[.,;:!?\])}'"]+$/, "");
         const href = /^https?:/i.test(url) ? url : `https://${url}`;
         const anchor = document.createElement("a");
@@ -332,7 +347,7 @@
         last = match.index + url.length;
       }
       if (last < text.length)
-        parent.append(document.createTextNode(text.slice(last)));
+        appendFormattedText(parent, text.slice(last));
     };
     // Nada ketukan pendek di chatroom: terkirim (lebih tinggi) & diterima
     // (lebih rendah). WebAudio tanpa berkas aset — satu ketukan ±0,12 detik;
