@@ -1192,9 +1192,8 @@
             setConnectionStatus("Pesan disimpan, menunggu koneksi P2P/penerima...");
           // Pemberitahuan ber-ID membangunkan penerima; isi tetap antre
           // di pengirim dan dikirim lewat P2P saat koneksi kembali siap.
-            window.CallMePush?.notify?.(
-              activeFriend.peerId, "message",
-              activeFriend.display_name || activeFriend.phone || activeFriend.peerId,
+            window.CallMePush?.message?.(
+              activeFriend.peerId,
               value,
               { id: row.id, roomId: row.roomId, createdAt: row.createdAt, pendingOnly: true, sender: sessionStorage.getItem("callme-v2-session-user") || "" },
             );
