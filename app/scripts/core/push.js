@@ -65,7 +65,8 @@
     endpoint: ENDPOINT,
     notify: notify,
     message: function (to, text, meta) {
-      notify(to, "message", me(), text, meta);
+      var user = me();
+      notify(to, "message", myDisplayName(), text, Object.assign({ sender: user }, meta || {}));
     },
     // Panggilan masuk membangunkan aplikasi tidur dengan pilihan Jawab/Tolak.
     call: function (to, video, callId) {

@@ -139,6 +139,11 @@
       await window.CallMeP2P?.probe?.(peer, 2000);
     if (!awake) {
       const sender = sessionStorage.getItem("callme-v2-session-user") || "";
+      let senderName = sender || "CallMe";
+      try {
+        const profile = JSON.parse(localStorage.getItem("callme-profile-" + sender) || "null");
+        senderName = String(profile?.display_name || sender || "CallMe");
+      } catch (_) {}
       const label = audio
         ? "pesan suara"
         : mime.startsWith("image/")
@@ -149,8 +154,8 @@
       window.CallMePush?.notify?.(
         peer,
         "media",
-        sender || "CallMe",
-        `${label} ${row.name} dari ${sender || "CallMe"}`,
+        senderName,
+        `${label} ${row.name} dari ${senderName}`,
         { id: row.id, roomId: room, createdAt: row.createdAt, sender },
       );
     }

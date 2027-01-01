@@ -92,9 +92,15 @@
     else if (kind === "file") text = "Mengirim file";
     else if (d.text) text = String(d.text);
     else text = "Pesan baru";
+    var resolvedName = senderName(sender);
+    try {
+      var prof = window.CallMeProfileRepository && window.CallMeProfileRepository.read && window.CallMeProfileRepository.read(sender);
+      var dn = String((prof && (prof.display_name || prof.name)) || "").trim();
+      if (dn) resolvedName = dn;
+    } catch (_) {}
     post("incoming-message", {
       peerId: sender,
-      title: senderName(sender),
+      title: resolvedName,
       body: text.slice(0, 180)
     });
   });
